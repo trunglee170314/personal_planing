@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { resolve } from 'node:path';
 import { assertPortAvailable, waitForHttp } from './local-startup.mjs';
+import { startDocumentsService } from './documents-service.mjs';
 import { loadLocalEnvironment } from '../local-server/local-paths.mjs';
 // The API reserves this code for the authenticated, user-requested stop command.
 const intentionalStopCode = 78;
@@ -98,6 +99,11 @@ try {
   log('START local services; checking ports before starting.');
   await assertPortAvailable(Number(apiPort), 'Local database API');
   await assertPortAvailable(3000, 'Local web server');
+  // Optional Windows companion for the Documents page; never affects the website start.
+  startDocumentsService({
+    projectDir: resolve(import.meta.dirname, '..'),
+    log,
+  });
   start(process.execPath, nodeArgs, {
     ...process.env,
     MYPLAN_LOCAL_API_PORT: apiPort,

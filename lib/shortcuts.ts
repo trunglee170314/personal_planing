@@ -18,6 +18,7 @@ export const navigationKeys: Record<string, string> = {
   Tasks: 'K',
   Checklists: 'H',
   Reminders: 'R',
+  Documents: 'D',
   Calendar: 'C',
   Timeline: 'L',
   Mindmap: 'M',

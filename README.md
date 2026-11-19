@@ -2,6 +2,22 @@
 
 The Plan is a private personal-planning workspace built with React/Vinext. It connects goals, tasks, due dates, a timeline, weekly reviews, and an independent Pomodoro timer.
 
+## Documents (local mode only)
+
+**Documents** (below Reminders, `G D`) searches your PDF, Word and PowerPoint files page by page and opens the original page with the match highlighted. It exists only in local mode; the cloud build neither lists nor loads it. Results work like the VS Code search view: matches are grouped per file (collapsible, with **Collapse all / Expand all**), the file header stays pinned while you scroll its matches, every occurrence is its own line with its page number (up to 20 per page, then "+N more on this page"), and ★ marks the occurrence that is a section title (usually the definition). Clicking a line opens the page and emphasizes that occurrence in orange; the other matches on the page stay yellow. The search pane and the viewer are separated by a draggable splitter (remembered) and the search pane can be hidden.
+
+Typing searches the content and the document titles/file names at the same time (case-insensitive, at least 3 characters for content). Several words: pages with the exact phrase come first, then pages that contain all the words (≈). The **Exact phrase** toggle in the search box, or `"quotes"`, keeps only the exact phrase. **Filters** narrows by SoC, document type, module and old revisions; 🔍 on a file limits the search to that document. With an empty search box the page lists the whole library.
+
+Keyboard: in the search box ↑/↓ browse previous searches, Enter opens the selected match, Esc clears, Ctrl+↓ moves into the results; in the results ↑/↓ move, Enter opens, ←/→ collapse/expand a file; F4/Shift+F4 (or F3) open the next/previous match. The viewer toolbar offers **Link** (a website link to the document, page and search, `/?view=Documents&doc=…&page=…&q=…`), **Cite** (title, file, page, section path, file path and link), open the original file or its folder, and open the viewer in a new tab. It follows the light/dark theme.
+
+After adding, editing, renaming, moving or deleting documents press **Update**; only changed files are processed. The page is backed by the Windows-side [Documents service](docs-service/README.md) (`docs-service/`, Python + Microsoft Word/PowerPoint), which `npm run dev:local` starts together with the website; setup is in [section 5](#documents-setup-local-mode-only). Verification: `npm test -- tests/documents.test.ts tests/documents-service-launcher.test.js tests/shortcuts.test.ts`.
+
+## Timeline Parent/Subtask drag and drop
+
+Open the Timeline outline and drag a Task handle, or drag its date bar into the outline. Drop in the middle of a Task for **Inside**, at its upper/lower edge for **Before/After**, or on the current Goal heading to make it a top-level Task. After places the Task after the destination's complete branch. Descendants and milestones stay attached; dates and Task status are unchanged. Cross-Goal moves remain a separate action. A closed destination parent opens after a successful drop. Unscheduled Tasks have the same outline handle.
+
+The server saves parent and order atomically, rejects cycles and stale versions, and records one standard Undo action (Ctrl+Z). Calendar-surface dragging remains date movement or same-parent reordering. Apply `supabase/migrations/0035_timeline_hierarchy.sql` after 0034 before deploying this release online. Local picks up the command on server restart. See [Timeline contracts](docs/timeline-layout.md) and run `bash scripts/test-timeline-hierarchy.sh` for isolated PostgreSQL verification; never apply test fixtures to production.
+
 ## Calendar and Today move consistency
 
 Dragging or resizing a repeating item supports This occurrence, This and future occurrences, and Entire series. Every scope reloads the canonical Calendar workspace after saving, including materialized instances, original keys, overrides and repeat-until dates. Time changes preserve the server's current Done/Not needed outcomes. Shared editors retain pin settings, and long-running schedules remain reachable from Today and the Checklist/Reminder lists.
@@ -105,6 +121,7 @@ Local and cloud records are independent in the current version. There is no auto
 - Weekly reviews stored in the selected local or cloud database.
 - Five visual themes persisted per cloud account or in the local laptop database.
 - Independent Pomodoro timer with configurable breaks, daily session/minute targets, persistent completed-session history, and device-local active-timer recovery.
+- Local mode only: Documents search across PDF/Word/PowerPoint files with page-level results, highlighted original pages, shareable page links and citations, and incremental index updates.
 
 Cloud mode supports per-device background Web Push for Checklist and Reminder notifications, including installed iPhone Home Screen apps. Automatic local/cloud synchronization, advanced multi-step dependency graphs, and configurable workflows are not complete yet.
 
@@ -115,6 +132,7 @@ Cloud mode supports per-device background Web Push for Checklist and Reminder no
 - npm `9` or newer.
 - A Supabase account and project only when cloud mode is needed.
 - WSL 2 with Ubuntu is recommended on Windows, but Linux and macOS also work.
+- Only for the optional Documents page (local mode): Windows with Python `3.11` or newer, plus Microsoft Word for `.docx/.doc` and Microsoft PowerPoint for `.pptx/.ppt` files. PDF and TXT files need neither.
 
 Verify the runtime before installing anything:
 
@@ -417,6 +435,30 @@ To remove automatic startup, run in Windows PowerShell:
 Unregister-ScheduledTask -TaskName myplan-local -Confirm:$false
 ```
 
+### Documents setup (local mode only)
+
+The Documents page needs the Windows-side service in [`docs-service/`](docs-service/README.md). It runs on Windows even when the website runs in WSL, because Word and PowerPoint convert `.docx/.doc/.pptx/.ppt` to PDF. One-time setup, from **Windows** CMD/PowerShell in the repository:
+
+```powershell
+cd docs-service
+.\setup.cmd                              # creates docs-service\.venv and installs PyMuPDF
+copy config.example.json config.json     # machine-specific, ignored by Git
+notepad config.json                      # set "sources" to your document folders
+```
+
+```json
+"sources": [
+  {"name": "MMP",  "path": "C:\\Users\\YOUR_WINDOWS_USER\\Desktop\\MMP\\06_docs"},
+  {"name": "Spec", "path": "D:\\Projects\\specs"}
+]
+```
+
+From then on `npm run dev:local` (and the `myplan-local` autostart task) starts the service hidden on Windows together with the website; a second start exits by itself, and the Documents page reconnects automatically when the service comes up. Set `MYPLAN_DOCUMENTS=0` to skip it. The first start indexes everything (PDF pages quickly; each Word/PowerPoint file takes about 5–20 s for the PDF export); later starts and **Update** only process new, changed, renamed or deleted files.
+
+- **Other folders:** add, change or remove entries in `sources` and press **Update**; no restart is needed. Moving a folder elsewhere with the same structure inside only needs the new `path` — documents keep their ids (old links still work) and nothing is re-indexed or re-exported. Do not rename the `name` of the second and later sources, because it is part of their document ids.
+- **Data:** the index and exported PDFs live in `%LOCALAPPDATA%\myplan\docs` (outside the repository, like the SQLite database); source files are only read. The hidden service logs to `%LOCALAPPDATA%\myplan\docs\service.log`; the launcher prints `Documents service start requested` (in `~/.local/state/myplan/startup.log` for the autostart task, in the terminal for a manual `npm run dev:local`).
+- **Access:** the service listens only on `127.0.0.1:8765` and allows browser requests only from `http://localhost:3000` and `http://127.0.0.1:3000`. Shared links therefore open on this computer.
+
 ## 6. Validate a fresh checkout
 
 Run all checks before opening a pull request or publishing:
@@ -429,7 +471,7 @@ npm run build
 
 Expected result:
 
-- Vitest passes Pomodoro, calendar, local API, and isolated SQLite/backup tests, including WAL snapshots, daily catch-up, retention, corrupt inputs, pre-restore safety, crash recovery, and automatic backup/stop/restore/restart.
+- Vitest passes Pomodoro, calendar, local API, and isolated SQLite/backup tests, including WAL snapshots, daily catch-up, retention, corrupt inputs, pre-restore safety, crash recovery, and automatic backup/stop/restore/restart, plus the Documents helpers (local-only navigation, query rules, links/citations, search history) and its launcher (mocked; no service is started).
 - Oxlint reports no product-source errors.
 - Vinext creates the production output under `dist/`.
 
@@ -507,6 +549,18 @@ The default Supabase email service has a low project-wide limit. Wait for the li
 
 Windows-mounted paths such as `/mnt/c/...` have slower filesystem operations. Clone the repository under the WSL filesystem, for example `~/projects/personal_planing`.
 
+### Documents says "Documents service is offline"
+
+The page retries every few seconds by itself. If it stays offline, check on Windows that `docs-service\.venv` exists (otherwise run `docs-service\setup.cmd`), that `docs-service\config.json` is valid JSON, and the end of `%LOCALAPPDATA%\myplan\docs\service.log`. You can also start it in a console with `docs-service\serve.cmd` to see errors, or check `http://127.0.0.1:8765/api/status` in the browser. Port `8765` must not be used by another program.
+
+### A document shows "Unavailable" or "File not available"
+
+The index still has it, but the original file cannot be read now: its folder was moved, renamed or is on a disconnected network drive. Fix the `path` in `docs-service\config.json` (or reconnect the drive) and press **Update**; nothing has to be re-indexed.
+
+### A Word or PowerPoint file is listed under Errors
+
+Open **N documents · N pages → Errors** on the Documents page. Typical causes are a file still being copied, a password-protected or damaged file, or an Office dialog that cannot be shown in the hidden session. Fix the file and press **Update**; files with errors are retried on every update. PowerPoint uses a single instance: if you have PowerPoint open, the export runs inside it without a window and does not close your presentations.
+
 ### npm reports dependency vulnerabilities
 
 Review them with `npm audit`. Do not run `npm audit fix --force` blindly because it can install breaking major versions; update and test affected packages deliberately.
@@ -540,6 +594,8 @@ This builds in cloud mode and publishes the Worker named `myplan` at
 
 Every owner deployment should point to its own Supabase project. The browser must never select a database from user-provided identity data.
 
+Documents is local-only and is not deployed: the cloud build does not list or load the Documents page and never contacts the Documents service. `docs-service/` is not part of the Worker bundle.
+
 ## Project structure
 
 - `app/`: authentication and product modules.
@@ -547,7 +603,9 @@ Every owner deployment should point to its own Supabase project. The browser mus
 - `lib/data/`: common local/cloud data contract and adapters.
 - `lib/supabase/`: browser-side Supabase client for cloud mode.
 - `local-server/`: loopback-only SQLite database and HTTP API.
-- `scripts/`: local launcher and Windows/WSL automatic-start registration.
+- `scripts/`: local launcher and Windows/WSL automatic-start registration; `scripts/documents-service.mjs` starts the Documents service with local mode.
+- `app/documents-panel.tsx`, `lib/documents.ts`: Documents page (local mode only) and its service client.
+- `docs-service/`: Windows-side Documents service (Python indexer/search API, Word/PowerPoint export, bundled PDF.js viewer); see [its README](docs-service/README.md).
 - `lib/pomodoro.ts`: timestamp-based timer state transitions.
 - `supabase/bootstrap_current.sql`: canonical schema for a fresh cloud project.
 - `supabase/migrations/`: incremental upgrade history for existing cloud projects, currently through `0028`.
