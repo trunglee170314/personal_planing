@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   BarChart3,
+  FileSearch,
+  LoaderCircle,
   ChartNoAxesCombined,
   BellRing,
   CalendarDays,
@@ -50,6 +52,14 @@ import {
   type SearchFocus,
 } from '@/components/workspace-search';
 import { getPlanningRepository, type ThemeId } from '@/lib/data/repository';
+import { DOCUMENTS_VIEW, withDocumentsNavigation } from '@/lib/documents';
+
+// Local-only feature (needs the Windows Documents service): loaded on demand, never in cloud mode.
+const DocumentsPanel = lazy(() =>
+  import('./documents-panel').then((loaded) => ({
+    default: loaded.DocumentsPanel,
+  })),
+);
 
 const themes: { id: ThemeId; name: string; color: string }[] = [
   { id: 'jade', name: 'Jade Pebble Morning', color: '#7B9669' },
@@ -87,10 +97,13 @@ export function TodayDashboard({
   onSignOut?: () => void;
   isAdmin?: boolean;
 }) {
-  const visibleNavigation =
+  const visibleNavigation = withDocumentsNavigation(
     isAdmin && dataMode === 'cloud'
       ? [...navigation, { label: 'Users', icon: Users }]
-      : navigation;
+      : navigation,
+    dataMode,
+    { label: DOCUMENTS_VIEW, icon: FileSearch },
+  );
   const repository = getPlanningRepository();
   const themeCacheKey = `myplan-theme:${dataMode}:${accountKey}`;
   const [theme, setTheme] = useState<ThemeId>(() => {
@@ -101,7 +114,7 @@ export function TodayDashboard({
   const [activeView, setActiveView] = useState(() => {
     if (typeof window === 'undefined') return 'Today';
     const requested = new URLSearchParams(window.location.search).get('view');
-    return navigation.some((item) => item.label === requested)
+    return visibleNavigation.some((item) => item.label === requested)
       ? requested!
       : 'Today';
   });
@@ -278,14 +291,28 @@ export function TodayDashboard({
           <div className="workspace-content w-full min-w-0 px-4 py-6 md:px-6 lg:px-8">
             <UndoControl
               scope={`${dataMode}:${accountKey}`}
-              hidden={activeView === 'System Map'}
+              hidden={
+                activeView === 'System Map' || activeView === DOCUMENTS_VIEW
+              }
             />
             <WorkspaceSearch
               navigate={openView}
-              hidden={activeView === 'System Map'}
+              hidden={
+                activeView === 'System Map' || activeView === DOCUMENTS_VIEW
+              }
             />
             {activeView === 'Users' && isAdmin && dataMode === 'cloud' ? (
               <AdminUsers />
+            ) : activeView === DOCUMENTS_VIEW && dataMode === 'local' ? (
+              <Suspense
+                fallback={
+                  <div className="grid min-h-64 place-items-center">
+                    <LoaderCircle className="animate-spin" />
+                  </div>
+                }
+              >
+                <DocumentsPanel />
+              </Suspense>
             ) : activeView === 'Today' ? (
               <TodayPanelV2
                 firstName={firstName}

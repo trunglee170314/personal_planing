@@ -1,0 +1,13 @@
+{
+  "sources": [
+    {"name": "Docs", "path": "C:\\Users\\YOUR_WINDOWS_USER\\Documents\\docs"}
+  ],
+  "data": "",
+  "host": "127.0.0.1",
+  "port": 8765,
+  "cors_origins": ["http://localhost:3000", "http://127.0.0.1:3000"],
+  "auto_watch": false,
+  "check_on_start": true,
+  "watch_interval_sec": 30,
+  "stable_sec": 10
+}

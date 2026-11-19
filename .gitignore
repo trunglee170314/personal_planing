@@ -40,6 +40,11 @@ yarn-error.log*
 *.myplan-runtime.json
 *.myplan-runtime.json.*.tmp
 
+# Documents service (local mode): virtualenv and machine-specific config; its index lives in %LOCALAPPDATA%\myplan\docs
+/docs-service/.venv/
+/docs-service/config.json
+__pycache__/
+
 # deployment and generated files
 .vercel
 next-env.d.ts

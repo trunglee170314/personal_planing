@@ -1,0 +1,13 @@
+/* Injected into the PDF.js viewer iframe (CSP allows same-origin stylesheets only). */
+.textLayer .dh-hl {
+  background: rgba(255, 196, 0, 0.45) !important;
+  border-radius: 2px;
+  margin: -1px;
+  padding: 1px;
+}
+
+/* the occurrence selected in the result list */
+.textLayer .dh-hl.dh-sel {
+  background: rgba(255, 130, 0, 0.6) !important;
+  outline: 2px solid rgba(230, 100, 0, 0.9);
+}

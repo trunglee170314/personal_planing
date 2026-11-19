@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Docs Hub</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="left">
+      <header class="top">
+        <div class="brand">Docs Hub <span class="draft">draft</span>
+          <button id="status" class="status" type="button" title="Trạng thái index — click để xem chi tiết">…</button>
+          <button id="refresh" class="refresh" type="button" title="Quét lại thư mục docs sau khi bạn thêm / sửa / đổi tên / xóa file. Chỉ file thay đổi được xử lý.">⟳ Cập nhật</button></div>
+        <input id="q" type="search" autocomplete="off" spellcheck="false" autofocus
+               placeholder='Tìm nội dung hoặc tên tài liệu… vd: Bit Rate Register, rzg2l, "SCIFA FIFO"'>
+        <div class="filters">
+          <div id="socs" class="chips" aria-label="Lọc theo SoC"></div>
+          <div class="row">
+            <select id="cat" aria-label="Loại tài liệu"><option value="">Tất cả loại</option></select>
+            <select id="module" aria-label="Module"><option value="">Tất cả module</option></select>
+            <label class="old"><input type="checkbox" id="old"> Hiện bản cũ</label>
+          </div>
+          <div id="scope" class="scope" hidden></div>
+        </div>
+        <div id="meta" class="meta"></div>
+      </header>
+      <div id="spanel" class="spanel" hidden></div>
+      <div id="results" class="results" tabindex="-1"></div>
+    </aside>
+    <main class="right">
+      <div class="vbar">
+        <span class="vnav">
+          <button id="vprev" type="button" title="Kết quả trước (Shift+F3)" hidden>◀</button>
+          <button id="vnext" type="button" title="Kết quả sau (F3)" hidden>▶</button>
+        </span>
+        <span id="vtitle" class="vtitle">Chưa mở tài liệu nào</span>
+        <span class="vactions">
+          <button id="vlink" type="button" hidden title="Copy link mở đúng tài liệu + trang đang xem (người nhận cần truy cập được server này)">🔗 Copy link</button>
+          <button id="vcite" type="button" hidden title="Copy tên tài liệu, tên file, trang, mục và đường dẫn file gốc — dán vào chat/email">📋 Copy trích dẫn</button>
+          <button id="vfile" type="button" hidden title="Mở file gốc bằng ứng dụng mặc định (Word, PowerPoint, Acrobat…)">Mở file gốc</button>
+          <button id="vfolder" type="button" hidden title="Mở thư mục chứa file trong Explorer">Mở thư mục</button>
+          <a id="vopen" target="_blank" rel="noopener" hidden title="Mở trình xem PDF trong tab mới">↗</a>
+        </span>
+      </div>
+      <div id="vempty" class="vempty">
+        <h2>Cách dùng</h2>
+        <ul>
+          <li>Gõ từ cần tìm (từ 3 ký tự): tên mục, tên thanh ghi, tên hàm… hoặc <b>tên tài liệu / tên file</b>. Không phân biệt hoa/thường.</li>
+          <li>Nhiều từ: trang có <b>đúng cụm từ</b> xếp trước, sau đó là trang có <b>đủ các từ</b> (không liền nhau). Đặt trong <code>"…"</code> để chỉ lấy đúng cụm.</li>
+          <li><b>★</b> = trang bắt đầu mục có tiêu đề khớp (thường là chỗ định nghĩa), luôn xếp đầu.</li>
+          <li>Ô tìm kiếm trống = <b>Thư viện</b>: duyệt toàn bộ tài liệu theo bộ lọc. Nút <b>🔍</b> ở mỗi tài liệu = chỉ tìm trong tài liệu đó.</li>
+          <li>Chia sẻ: <b>🔗 Copy link</b> (mở đúng tài liệu + trang) hoặc <b>📋 Copy trích dẫn</b> (tên file, trang, mục, đường dẫn) để gửi qua chat/email.</li>
+          <li><kbd>F3</kbd> / <kbd>Shift+F3</kbd>: kết quả sau / trước.</li>
+          <li>Click một kết quả (hoặc <kbd>↑</kbd><kbd>↓</kbd> rồi <kbd>Enter</kbd>) để mở <b>đúng trang trong tài liệu gốc</b>, từ khóa được tô sáng.</li>
+          <li>Lọc theo SoC / loại / module ở trên. <kbd>/</kbd> để quay lại ô tìm kiếm.</li>
+          <li>File .docx/.doc và .pptx/.ppt được hiển thị qua bản PDF do Word / PowerPoint xuất (giống hệt bản in). Với PowerPoint: mỗi slide = 1 trang, tìm được cả speaker notes.</li>
+          <li>Sau khi thêm / sửa / đổi tên / xóa file trong thư mục docs: bấm <b>⟳ Cập nhật</b> (góc trên). Chỉ những file thay đổi được xử lý (PDF vài giây, Word/PowerPoint ~5–20 giây/file).</li>
+        </ul>
+      </div>
+      <div id="vmissing" class="vempty" hidden></div>
+      <iframe id="viewer" title="Tài liệu gốc" hidden></iframe>
+    </main>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

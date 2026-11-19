@@ -34,7 +34,8 @@
     "coverage/**",
     "next-env.d.ts",
     "components/ui/**",
-    "hooks/use-mobile.ts"
+    "hooks/use-mobile.ts",
+    "docs-service/**"
   ],
   "rules": {
     "no-array-constructor": "error",
